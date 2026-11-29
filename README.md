@@ -9,13 +9,14 @@
 
 | 날짜 | 발표 | 파일 |
 | --- | --- | --- |
+| 2026-11-29 | 최종 발표 · 2026 Y.A.B 해커톤 | [PDF](docs/presentations/2026-11-29_final.pdf) · [슬라이드 15장 + 부록 5장 · 구성](docs/presentations/README.md#2026-11-29-최종-발표--2026-yab-해커톤) |
 | 2026-10-20 | 중간 발표 (5분) | [PPT](docs/presentations/2026-10-20_midterm.pptx) · [슬라이드 13장 · 발표 순서](docs/presentations/README.md) |
 
-[![중간 발표 표지](docs/presentations/2026-10-20_midterm_cover.jpg)](docs/presentations/README.md)
+[![최종 발표 표지](docs/presentations/2026-11-29_final_cover.jpg)](docs/presentations/README.md)
 
 ## 모델 개선 과정
 
-매출 모델은 직전 분기 규칙보다 오차가 -4.8%(첫 학습)에서 +13.2%로, 생존 모델은 C-index가 0.608에서 0.666으로 좋아졌다.
+매출 모델은 직전 분기 규칙보다 오차가 -4.8%(첫 학습)에서 +13.2%로, 영업 유지(생존) 모델은 C-index가 0.643에서 0.666으로(업종 안 C-index 0.608 → 0.631) 좋아졌다.
 실험마다 무엇을 바꿨고 무엇을 버렸는지는 [docs/model_improvement.md](docs/model_improvement.md).
 
 ## 한눈에 보기
@@ -26,7 +27,7 @@
 | --- | --- | --- |
 | `support_program` | 지원사업 금액 · 자치구 · 자격조건 · 중복수혜 | 주간 배치(EC2) |
 | `district_rent` | 자치구 25곳의 ㎡당 월세 | 팀원 PC |
-| `prediction` | 행정동 × 업종 예측(매출 80% 구간 · 1 · 3년 생존 확률, 성장세, 종합점수) | 팀원 PC(분기 1회 학습) |
+| `prediction` | 행정동 × 업종 예측(매출 80% 구간 · 1 · 3년 영업 유지 확률, 성장세, 종합점수) | 팀원 PC(분기 1회 학습) |
 | `summary_cache` | 행정동 × 업종 요약문(LLM) | 팀원 PC |
 
 ```
@@ -115,7 +116,7 @@ python -m batch.jobs.train_and_predict --write    # prediction 표까지 교체
 psql -h localhost -U townsignal -d townsignal -c "SELECT count(*), count(survival_prob_3y) FROM prediction;"
 ```
 
-- `--write`를 주면 모델 A(매출) · 모델 B(1 · 3년 생존 확률) · 성장세 · 종합점수를 계산해 `replace_predictions`로 prediction을 교체한다. 2026. 10. 13. 실데이터 기준 18,950행(생존 확률은 15개 업종 5,527행), MacBook Air에서 약 10분.
+- `--write`를 주면 모델 A(매출) · 모델 B(1 · 3년 영업 유지 확률) · 성장세 · 종합점수를 계산해 `replace_predictions`로 prediction을 교체한다. 2026. 10. 13. 실데이터 기준 18,950행(생존 확률은 15개 업종 5,527행), MacBook Air에서 약 10분.
 - 모델 파일 · 지표는 `models/<model_version>/`(sales_q10 · q50 · q90.json, survival_aft.json, metrics.json)에 남는다. `models/`는 커밋하지 않고 팀 드라이브에 보관한다.
 - 끝나면 학습 라이브러리는 지워도 된다(API · 테스트는 `dev.txt`만 쓴다). 가장 깔끔한 방법은 `.venv`를 새로 만들고 `pip install -r requirements/dev.txt`, `pip cache purge`.
 - 운영 DB에 적재하는 경로(SSH 터널)와 model_version 교체 시점은 노션 「배포」 5장을 따른다. 학습 세부 규격은 [batch/README.md](batch/README.md) · 전체 명세 6장.
