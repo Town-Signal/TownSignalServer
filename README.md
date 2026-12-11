@@ -117,6 +117,7 @@ psql -h localhost -U townsignal -d townsignal -c "SELECT count(*), count(surviva
 ```
 
 - `--write`를 주면 모델 A(매출) · 모델 B(1 · 3년 영업 유지 확률) · 성장세 · 종합점수를 계산해 `replace_predictions`로 prediction을 교체한다. 2026. 10. 13. 실데이터 기준 18,950행(생존 확률은 15개 업종 5,527행), MacBook Air에서 약 10분.
+- 교체하면 숫자가 바뀐 조합의 AI 요약(`summary_cache`)이 함께 지워진다(옛 숫자가 든 요약이 남지 않게). 끝에 `AI 요약 N건을 지웠다` 경고가 나오면 `python -m batch.jobs.build_summary_cache --industries <업종코드> --top 30 --write`로 다시 만든다 — 2026. 11. 24. 교체 뒤 다시 만들지 않아 운영 요약이 0건이 된 적이 있다.
 - 모델 파일 · 지표는 `models/<model_version>/`(sales_q10 · q50 · q90.json, survival_aft.json, metrics.json)에 남는다. `models/`는 커밋하지 않고 팀 드라이브에 보관한다.
 - 끝나면 학습 라이브러리는 지워도 된다(API · 테스트는 `dev.txt`만 쓴다). 가장 깔끔한 방법은 `.venv`를 새로 만들고 `pip install -r requirements/dev.txt`, `pip cache purge`.
 - 운영 DB에 적재하는 경로(SSH 터널)와 model_version 교체 시점은 노션 「배포」 5장을 따른다. 학습 세부 규격은 [batch/README.md](batch/README.md) · 전체 명세 6장.

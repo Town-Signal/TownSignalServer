@@ -290,6 +290,21 @@ def run(conn: Connection, model_version: str, model_dir: str, write: bool) -> di
     return summary
 
 
+def summary_regen_hint(summary: dict[str, Any]) -> str | None:
+    """교체로 지운 요약이 있으면, 다시 만드는 명령을 알려 주는 문구를 돌려준다.
+
+    replace_predictions는 숫자가 바뀐 조합의 summary_cache를 지운다(옛 숫자가 든 요약이 화면에 남지 않게).
+    다시 만들지 않으면 상세 화면의 AI 요약이 비어 있게 된다 — 2026-11-24 교체 뒤 90건이 0건이 된 일이 있었다.
+    """
+    n = summary.get("summaries_deleted") or 0
+    if n <= 0:
+        return None
+    return (
+        f"AI 요약 {n}건을 지웠다(숫자가 바뀐 조합). 상세 화면 요약이 비지 않게 다시 만든다: "
+        "python -m batch.jobs.build_summary_cache --industries <업종코드,…> --top 30 --write"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="모델 학습 · 전 조합 예측 · prediction 적재")
     parser.add_argument("--model-version", default=SERVING_MODEL_VERSION)
@@ -303,6 +318,9 @@ def main(argv: list[str] | None = None) -> int:
     with engine.connect() as conn:
         summary = run(conn, args.model_version, args.model_dir, args.write)
     logger.info("완료: %s", json.dumps(summary, ensure_ascii=False))
+    hint = summary_regen_hint(summary)
+    if hint:
+        logger.warning(hint)
     return 0
 
 
